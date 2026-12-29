@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>BatchSlip — RMC Dispatch &amp; Mix-Design Log · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> BatchSlip <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your book is stored"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap" id="app">
+
+  <section class="hero">
+    <p class="eyebrow">Construction · ready-mix concrete · India and the Philippines</p>
+    <h1>Dispatch slips sealed to the approved mix design</h1>
+    <p class="lede">Every truck gets a numbered slip with the grade, the m3, the slump, the vehicle and the time of loading, and the mix-design revision it was batched to is sealed into the slip. The day's production and each customer's m3 are added up from those slips, and the whole book is a hash chain you can check.</p>
+    <div class="who">
+      <span class="pill">Small RMC plants and site batching operators</span>
+      <span class="pill reg">IS 4926:2003 Annex G ticket · cl. 10.2.1.4 batch record</span>
+      <span class="pill">Runs on your machine</span>
+    </div>
+  </section>
+
+  <div class="banner bad" id="chain-banner" role="alert" hidden></div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="issue" aria-pressed="true">Issue a slip</button>
+    <button type="button" data-tab="register" aria-pressed="false">Slip register</button>
+    <button type="button" data-tab="mixes" aria-pressed="false">Mix designs</button>
+    <button type="button" data-tab="day" aria-pressed="false">Daily production</button>
+    <button type="button" data-tab="customers" aria-pressed="false">Customer m3</button>
+    <button type="button" data-tab="audit" aria-pressed="false">Audit record</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── issue ───────── -->
+  <section class="card panel" id="panel-issue">
+    <h2 id="slip-form-title">Issue a dispatch slip</h2>
+    <p class="empty" id="issue-blocked" hidden></p>
+    <form id="slip-form" autocomplete="off" novalidate>
+      <div class="banner warn" id="correct-banner" hidden></div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-mix">Mix design</label>
+          <select id="s-mix" required></select>
+        </div>
+        <div class="field">
+          <label for="s-at">Time of loading <span class="hint">leave empty for the moment you save</span></label>
+          <div class="inp"><input type="datetime-local" id="s-at"></div>
+        </div>
+      </div>
+      <p class="mixline" id="s-mixline"></p>
+      <div class="row2">
+        <div class="field">
+          <label for="s-customer">Customer (purchaser)</label>
+          <input type="text" id="s-customer" list="customer-list" placeholder="as on the purchase order" required>
+          <datalist id="customer-list"></datalist>
+        </div>
+        <div class="field">
+          <label for="s-site">Site name and location</label>
+          <input type="text" id="s-site" placeholder="project, plot or chainage" required>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field">
+          <label for="s-m3">Quantity loaded <span class="hint">m3, up to 3 decimals</span></label>
+          <div class="inp has-suf"><input type="text" inputmode="decimal" id="s-m3" placeholder="0.000" required><span class="suf">m3</span></div>
+        </div>
+        <div class="field">
+          <label for="s-slump">Estimated slump <span class="hint">at the plant</span></label>
+          <div class="inp has-suf"><input type="text" inputmode="numeric" id="s-slump" placeholder="0" required><span class="suf">mm</span></div>
+        </div>
+        <div class="field">
+          <label for="s-vehicle">Truck number</label>
+          <input type="text" id="s-vehicle" placeholder="registration" required>
+        </div>
+      </div>
+      <div class="row2">
+        <div class="field">
+          <label for="s-driver">Driver <span class="hint">optional</span></label>
+          <input type="text" id="s-driver">
+        </div>
+        <div class="field">
+          <label for="s-operator">Plant operator <span class="hint">signs the ticket</span></label>
+          <input type="text" id="s-operator" required>
+        </div>
+      </div>
+
+      <fieldset class="actuals">
+        <legend>Batched quantities from the panel printout <span class="hint">IS 4926:2003 cl. 10.2.1.4 asks for the mass batched in each load; leave a line empty only if it was not recorded, never type 0 for "fine"</span></legend>
+        <div class="tablewrap" tabindex="0">
+          <table class="breakdown stack" id="s-actuals">
+            <thead><tr><th>Material</th><th class="num">Target for this load</th><th class="num">Batched</th><th class="num">Deviation</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </fieldset>
+
+      <div class="field">
+        <label for="s-remark">Remark <span class="hint">optional</span></label>
+        <input type="text" id="s-remark">
+      </div>
+      <div class="row2 correct-only" hidden>
+        <div class="field">
+          <label for="s-reason">Why this correction</label>
+          <input type="text" id="s-reason">
+        </div>
+        <div class="field">
+          <label for="s-by">Corrected by</label>
+          <input type="text" id="s-by">
+        </div>
+      </div>
+      <div class="lookalike" id="lookalike" hidden>
+        <p id="lookalike-text"></p>
+        <div class="btnrow" id="lookalike-buttons"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn primary" type="submit" id="s-submit">Issue the slip</button>
+        <button class="btn ghost" type="button" id="s-cancel" hidden>Cancel the correction</button>
+      </div>
+    </form>
+    <h3 class="sub">Last slips issued</h3>
+    <div id="recent"></div>
+  </section>
+
+  <!-- ───────── register ───────── -->
+  <section class="card panel" id="panel-register" hidden>
+    <h2>Slip register</h2>
+    <div class="row2">
+      <div class="field"><label for="r-from">Loaded from</label><div class="inp"><input type="date" id="r-from"></div></div>
+      <div class="field"><label for="r-to">to</label><div class="inp"><input type="date" id="r-to"></div></div>
+    </div>
+    <div class="btnrow">
+      <a class="btn ghost" id="r-export" href="api/slips.csv">Download the batch record (CSV)</a>
+    </div>
+    <div id="register"></div>
+    <p class="note">A slip is never edited or deleted. A correction is a new entry that supersedes the one before it and keeps the slip number; a void keeps its number too, so a missing number in the book always means something. Totals everywhere use each slip as it now stands.</p>
+  </section>
+
+  <!-- ───────── mix designs ───────── -->
+  <section class="card panel" id="panel-mixes" hidden>
+    <h2>Approved mix designs</h2>
+    <p class="hint">This tool records the design your engineer approved and seals it into every slip batched to it. It does not proportion a mix and does not check one against IS 10262:2019, ACI 211.1 or any exposure table. For estimating a mix, see <a href="https://sreenivas-sadhu-prabhakara.github.io/mixmate-concrete-mortar-calculator/">MixMate</a>.</p>
+    <div id="mixes"></div>
+
+    <h3 class="sub" id="mix-form-title">Record a new design</h3>
+    <form id="mix-form" autocomplete="off" novalidate>
+      <div class="row2">
+        <div class="field">
+          <label for="m-revise">This is</label>
+          <select id="m-revise"></select>
+        </div>
+        <div class="field">
+          <label for="m-code">Design code <span class="hint">your own, e.g. M25-PPC-A</span></label>
+          <input type="text" id="m-code" required>
+        </div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="m-grade">Grade or mix description</label><input type="text" id="m-grade" placeholder="M25 · fc' 28 MPa" required></div>
+        <div class="field"><label for="m-basis">Design basis</label><input type="text" id="m-basis" placeholder="IS 10262:2019 · ACI 211.1" required></div>
+        <div class="field"><label for="m-cement">Type and grade of cement</label><input type="text" id="m-cement" placeholder="OPC 53 · PPC · Type 1P" required></div>
+      </div>
+      <div class="row3">
+        <div class="field"><label for="m-agg">Nominal max. aggregate</label><div class="inp has-suf"><input type="text" inputmode="numeric" id="m-agg" required><span class="suf">mm</span></div></div>
+        <div class="field"><label for="m-slump">Target slump</label><div class="inp has-suf"><input type="text" inputmode="numeric" id="m-slump" required><span class="suf">mm</span></div></div>
+        <div class="field">
+          <label for="m-slumptol">Slump band ±</label>
+          <div class="inp has-suf"><input type="text" inputmode="numeric" id="m-slumptol" required><span class="suf">mm</span></div>
+          <button class="linkbtn" type="button" id="m-slumprule">Use IS 4926:2003 cl. 6.2.1</button>
+        </div>
+      </div>
+      <p class="hint" id="m-slumprule-text">IS 4926:2003 cl. 6.2.1, as first printed: slump within ±25 mm or ±1/3 of the specified value, whichever is less. That is the acceptance band at site; check the amended text and your contract.</p>
+      <div class="row3">
+        <div class="field"><label for="m-maxwc">Max. free w/c ratio <span class="hint">if specified</span></label><input type="text" inputmode="decimal" id="m-maxwc" placeholder="0.000"></div>
+        <div class="field"><label for="m-mincem">Min. cement content <span class="hint">if specified, kg/m3</span></label><input type="text" inputmode="decimal" id="m-mincem" placeholder="0.000"></div>
+        <div class="field"><label for="m-admix">Admixture, generic type</label><input type="text" id="m-admix" placeholder="none · PCE superplasticiser"></div>
+      </div>
+
+      <fieldset class="actuals">
+        <legend>Quantities per m3</legend>
+        <div class="tablewrap" tabindex="0">
+          <table class="breakdown stack" id="m-materials">
+            <thead><tr><th>Material</th><th>Class</th><th>Unit</th><th class="num">Per m3</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="btnrow"><button class="btn ghost" type="button" id="m-addline">Add a line</button></div>
+        <p class="mixline" id="m-derived"></p>
+      </fieldset>
+
+      <div class="row3">
+        <div class="field"><label for="m-by">Approved by</label><input type="text" id="m-by" required></div>
+        <div class="field"><label for="m-on">Approved on</label><div class="inp"><input type="date" id="m-on" required></div></div>
+        <div class="field"><label for="m-ref">Trial-mix or lab report</label><input type="text" id="m-ref"></div>
+      </div>
+      <div class="field" id="m-change-field" hidden><label for="m-change">What this revision changes</label><input type="text" id="m-change"></div>
+      <div class="btnrow"><button class="btn primary" type="submit" id="m-submit">Record the design</button></div>
+    </form>
+  </section>
+
+  <!-- ───────── daily production ───────── -->
+  <section class="card panel" id="panel-day" hidden>
+    <h2>Daily production record</h2>
+    <div class="row2">
+      <div class="field"><label for="d-date">Day of loading</label><div class="inp"><input type="date" id="d-date"></div></div>
+      <div class="field btnfield"><button class="btn ghost" type="button" id="d-print">Print the day</button></div>
+    </div>
+    <div id="day"></div>
+    <p class="note">IS 4926:2003 cl. 10.1.5 asks for a daily production record: which customers were supplied, which mixes, which tickets went out, and the materials used, water and admixture included. A load counts on the day of its time of loading as it now stands. "Batched" adds up only the loads whose panel quantities were typed in, and says how many were not.</p>
+  </section>
+
+  <!-- ───────── customers ───────── -->
+  <section class="card panel" id="panel-customers" hidden>
+    <h2>Concrete delivered to each customer</h2>
+    <div class="row2">
+      <div class="field"><label for="c-from">Loaded from</label><div class="inp"><input type="date" id="c-from"></div></div>
+      <div class="field"><label for="c-to">to</label><div class="inp"><input type="date" id="c-to"></div></div>
+    </div>
+    <div id="customers"></div>
+    <p class="note">Names that differ only in capitals, spaces or punctuation are added together, and every spelling is listed. Names that are merely close are never merged: they are named beside the total so you can check. This is m3 dispatched on slips that are not void. Concrete returned or rejected at site is not held separately; void the slip or correct its quantity.</p>
+  </section>
+
+  <!-- ───────── audit ───────── -->
+  <section class="card panel" id="panel-audit" hidden>
+    <h2>Audit record</h2>
+    <div id="verify"></div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="a-verify">Check the chain again</button>
+      <a class="btn ghost" href="api/log.csv">Download every entry with its hash (CSV)</a>
+    </div>
+    <p class="note">Each entry carries the SHA-256 of the entry before it and of its own content, the sealed mix revision and tolerances included. The check re-computes every hash and names the first entry that no longer agrees. It shows an edit made to the data file. It cannot show an edit by someone who also re-computed every later hash: write the head hash in your paper register, or print it with the day's record, and compare.</p>
+    <h3 class="sub">Every entry, oldest first</h3>
+    <div id="log"></div>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <form id="settings-form" autocomplete="off" novalidate>
+      <div class="row3">
+        <div class="field"><label for="g-plant">Plant name or number <span class="hint">printed on every ticket</span></label><input type="text" id="g-plant"></div>
+        <div class="field">
+          <label for="g-market">Market</label>
+          <select id="g-market"><option value="IN">India</option><option value="PH">Philippines</option></select>
+        </div>
+        <div class="field"><label for="g-prefix">Slip number prefix</label><input type="text" id="g-prefix" placeholder="BS-"></div>
+      </div>
+      <div class="field"><label for="g-warning">Safety statement on the ticket <span class="hint">IS 4926:2003 Annex G-1(t)</span></label><input type="text" id="g-warning"></div>
+
+      <h3 class="sub">Batching tolerances</h3>
+      <p class="hint" id="g-tol-state"></p>
+      <div class="row2">
+        <div class="field"><label for="g-tolcem">Cement and mineral admixture ±</label><div class="inp has-suf"><input type="text" inputmode="decimal" id="g-tolcem"><span class="suf">%</span></div></div>
+        <div class="field"><label for="g-tolother">Aggregate, water, chemical admixture ±</label><div class="inp has-suf"><input type="text" inputmode="decimal" id="g-tolother"><span class="suf">%</span></div></div>
+      </div>
+      <div class="field"><label for="g-tolsource">Where the figures come from</label><input type="text" id="g-tolsource"></div>
+      <div class="btnrow"><button class="btn ghost" type="button" id="g-preset">Fill in the IS 4926:2003 figures</button></div>
+      <p class="hint" id="g-preset-text"></p>
+      <div class="field"><label for="g-confirm">Confirmed by <span class="hint">your name here confirms both figures as now typed; a slip is judged only against confirmed figures</span></label><input type="text" id="g-confirm"></div>
+      <div class="btnrow"><button class="btn primary" type="submit">Save settings</button></div>
+    </form>
+    <p class="note">The tolerances in force are sealed into each slip when it is issued. Changing them later changes only slips issued afterwards, so a load cannot be made to read clean by relaxing a figure.</p>
+  </section>
+
+  <!-- ───────── one slip, for viewing and printing ───────── -->
+  <section class="card panel ticket" id="panel-ticket" hidden>
+    <div class="btnrow noprint">
+      <button class="btn primary" type="button" id="t-print">Print the ticket</button>
+      <button class="btn ghost" type="button" id="t-close">Back</button>
+    </div>
+    <div id="ticket"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>BatchSlip is part of <a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">Open MSME</a>. MIT licence. Your book stays in one file on this computer; nothing is sent anywhere.</span>
+    <span>The ticket layout is this tool's own, built from the list in IS 4926:2003 Annex G. Check it against your contract and the current standard before relying on it.</span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
