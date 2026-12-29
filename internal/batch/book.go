@@ -366,6 +366,10 @@ func (b *Book) buildSlip(ix *index, in SlipInput, now time.Time) (Slip, Entry, e
 		if a.Recorded && a.Value < 0 {
 			return Slip{}, Entry{}, fmt.Errorf("the batched quantity of %s is negative", mix.Materials[i].Name)
 		}
+		if a.Recorded && a.Value > MaxBatched {
+			return Slip{}, Entry{}, fmt.Errorf("the batched quantity of %s, %s %s, is more than any load holds; check the number",
+				mix.Materials[i].Name, FormatFixed(a.Value, 3), mix.Materials[i].Unit)
+		}
 		if !a.Recorded {
 			actuals[i].Value = 0
 		}

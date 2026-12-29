@@ -55,6 +55,8 @@ func TestMixRefusesBadLines(t *testing.T) {
 		"admixture unnamed":  func(m *MixDesign) { m.AdmixtureType = "none" },
 		"tolerance >= slump": func(m *MixDesign) { m.SlumpTolMM = 100 },
 		"control character":  func(m *MixDesign) { m.Grade = "M25\x1f" },
+		"line over 10 t/m3":  func(m *MixDesign) { m.Materials[0].PerM3 = MaxPerM3 + 1 },
+		"w/c typed as 45":    func(m *MixDesign) { m.MaxWC = 45_000 },
 	} {
 		m := m25("2026-12-01")
 		mutate(&m)

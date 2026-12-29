@@ -211,3 +211,24 @@ func TestExportsAndVerify(t *testing.T) {
 		t.Errorf("%+v", v)
 	}
 }
+
+// IS 4926:2003 Annex G-1(p): the ticket names the mineral admixtures too, not
+// only the chemical one. The ticket is drawn in app.js, so this reads it there.
+func TestTicketDeclaresMineralAdmixtures(t *testing.T) {
+	raw, err := os.ReadFile("web/assets/app.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := string(raw)
+	start := strings.Index(src, "function openTicket(")
+	end := strings.Index(src[start:], "$(\"ticket\").innerHTML")
+	if start < 0 || end < 0 {
+		t.Fatal("openTicket not found")
+	}
+	body := src[start : start+end+2000]
+	for _, want := range []string{`x.class === "mineral"`, `"Mineral admixture", minerals`, `"Chemical admixture (generic)", m.admixtureType`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the ticket does not carry %s", want)
+		}
+	}
+}

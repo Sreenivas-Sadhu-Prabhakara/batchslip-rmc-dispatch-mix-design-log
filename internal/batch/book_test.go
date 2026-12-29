@@ -304,3 +304,61 @@ func TestFormShowingAnotherRevisionIsRefused(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+func TestSmallLoadsAreJudgedAgainstTheExactTarget(t *testing.T) {
+	b := newBook(t)
+	b.Settings.Tol = Tolerances{CementitiousBP: 200, OtherBP: 300, Source: "IS 4926:2003 Annex E-1(a)", ConfirmedBy: "QC", ConfirmedOn: "2026-12-02"}
+	rev := m25("2026-12-02")
+	rev.Materials[6].PerM3 = 3_333 // PCE 3.333 kg/m3
+	rev.Change = "PCE dose"
+	if _, err := b.AddMix(rev, "M25-PPC-A", at(2, 7, 0)); err != nil {
+		t.Fatal(err)
+	}
+	// 0.5 m3: PCE target 1.6665 kg, shown as 1.667. 1.717 kg is +3.03 %: outside, though only +3.00 % of the rounded figure.
+	in := load("ABC Builders", 500, "2026-12-02T08:00")
+	in.Actuals = []Actual{6: {true, 1_717}}
+	issue(t, b, in, at(2, 8, 5))
+	in.Actuals = []Actual{6: {true, 1_716}} // +2.97 %
+	issue(t, b, in, at(2, 8, 6))
+	v := b.Slips()
+	if l := v[0].Lines[6]; l.Target != 1_667 || l.Status != "outside" || l.DevBP != 303 {
+		t.Errorf("1.717 kg against 1.6665 kg: target %d, %s, %d bp", l.Target, l.Status, l.DevBP)
+	}
+	if l := v[1].Lines[6]; l.Status != "within" || l.DevBP != 297 {
+		t.Errorf("1.716 kg against 1.6665 kg: %s, %d bp", l.Status, l.DevBP)
+	}
+
+	// A target that rounds to nothing (0.4 kg/m3 x 0.001 m3 = 0.4 g) is still judged, and does not break the book.
+	rev = m25("2026-12-02")
+	rev.Code, rev.Materials[6].PerM3 = "TRIAL", 400
+	if _, err := b.AddMix(rev, "", at(2, 7, 30)); err != nil {
+		t.Fatal(err)
+	}
+	tiny := load("Lab", 1, "2026-12-02T08:10")
+	tiny.MixCode, tiny.NewCustomer, tiny.Actuals = "TRIAL", true, []Actual{6: {true, 1}}
+	issue(t, b, tiny, at(2, 8, 15))
+	l := b.Slips()[2].Lines[6]
+	if l.Target != 0 || l.Status != "outside" || l.DevBP != 15_000 {
+		t.Errorf("1 g against 0.4 g: target %d, %s, %d bp", l.Target, l.Status, l.DevBP)
+	}
+	if d := b.Day("2026-12-02"); d.Loads != 3 {
+		t.Errorf("the day lost loads: %d", d.Loads)
+	}
+}
+
+func TestHugeQuantitiesAreRefusedNotWrapped(t *testing.T) {
+	b := newBook(t)
+	b.Settings.Tol = Tolerances{CementitiousBP: 200, OtherBP: 300, Source: "x", ConfirmedBy: "QC", ConfirmedOn: "2026-12-02"}
+	in := load("ABC Builders", 6000, "2026-12-02T08:00")
+	in.Actuals = []Actual{{true, 930_000_000_000_000}} // 930 billion kg: overflowed to "within"
+	if _, err := b.IssueSlip(in, at(2, 8, 5)); err == nil {
+		t.Error("930,000,000,000 kg of cement was accepted")
+	}
+	// The largest quantity accepted, on the largest load, is still judged the right way.
+	in = load("ABC Builders", MaxLitres, "2026-12-02T08:00")
+	in.Actuals = []Actual{{true, MaxBatched}}
+	issue(t, b, in, at(2, 8, 5))
+	if l := b.Slips()[0].Lines[0]; l.Status != "outside" || l.DevBP <= 0 {
+		t.Errorf("1,000,000 kg against 30,000 kg read %s, %d bp", l.Status, l.DevBP)
+	}
+}

@@ -208,6 +208,9 @@ func (m *MixDesign) validate() error {
 			// A zero line would make every batch target zero and every deviation meaningless.
 			return fmt.Errorf("%s (%s) has no quantity; remove the line instead", line, x.Name)
 		}
+		if x.PerM3 > MaxPerM3 {
+			return fmt.Errorf("%s (%s): %s %s in one m3 is more than a cubic metre of concrete holds; check the number", line, x.Name, FormatFixed(x.PerM3, 3), x.Unit)
+		}
 		hasCement = hasCement || x.Class == ClassCement
 		hasWater = hasWater || x.Class == ClassWater
 		hasChemical = hasChemical || x.Class == ClassChemical
@@ -220,6 +223,9 @@ func (m *MixDesign) validate() error {
 	}
 	if m.AdmixtureType == "" {
 		m.AdmixtureType = "none"
+	}
+	if m.MaxWC > 2000 {
+		return fmt.Errorf("a maximum water/cement ratio of %s is not a ratio; type it as a decimal, as in 0.45", FormatFixed(m.MaxWC, 3))
 	}
 	if m.MaxWC > 0 && m.Water()*1000 > m.MaxWC*m.Cementitious() {
 		return fmt.Errorf("water/cementitious %s (%s kg water / %s kg cementitious) is above the maximum %s you entered for this mix",

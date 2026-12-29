@@ -156,13 +156,13 @@
     res.rev.mix.materials.forEach(function (x, i) {
       var t = $("t-" + i), d = $("d-" + i);
       if (m3.v === undefined) { t.textContent = "enter the m3"; d.textContent = ""; return; }
-      var target = mulDivRound(x.perM3, m3.v, 1000);
+      var target = mulDivRound(x.perM3, m3.v, 1000), exact = x.perM3 * m3.v; // exact: millionths, before rounding, as the server judges
       t.textContent = show3(target) + " " + x.unit;
       var a = parseFixed(document.querySelector('[data-line="' + i + '"]').value, 3);
-      if (a.v === undefined || target === 0) { d.textContent = a.err === "empty" ? "not recorded" : (a.err ? "check the number" : ""); d.className = "num st-notrecorded"; return; }
-      var bp = Math.round((a.v - target) * 10000 / target);
+      if (a.v === undefined || exact === 0) { d.textContent = a.err === "empty" ? "not recorded" : (a.err ? "check the number" : ""); d.className = "num st-notrecorded"; return; }
+      var diff = a.v * 1000 - exact, bp = Math.round(diff * 10000 / exact);
       var tol = x.class === "cement" || x.class === "mineral" ? S.settings.tol.cementitiousBP : S.settings.tol.otherBP;
-      var verdict = !S.tolConfirmed ? "not judged" : Math.abs(a.v - target) * 10000 <= tol * target ? "within" : "outside";
+      var verdict = !S.tolConfirmed ? "not judged" : Math.abs(diff) * 10000 <= tol * exact ? "within" : "outside";
       d.textContent = (bp > 0 ? "+" : "") + fmt(bp, 2) + " % · " + verdict;
       d.className = "num st-" + verdict.replace(" ", "");
     });
@@ -321,6 +321,8 @@
   function openTicket(serial) {
     var v = S.slips[serial - 1]; if (!v) return;
     var s = v.slip, m = s.mix, corrections = v.history.filter(function (h) { return h.kind === "correction"; });
+    // IS 4926:2003 Annex G-1(p): the ticket names chemical AND mineral admixtures.
+    var minerals = m.materials.filter(function (x) { return x.class === "mineral"; }).map(function (x) { return x.name; });
     var dl = function (rows) {
       return "<dl>" + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd" + (r[2] ? ' class="' + r[2] + '"' : "") + ">" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>";
     };
@@ -341,7 +343,8 @@
         ["Specified target workability", "slump " + m.targetSlumpMM + " mm ± " + m.slumpTolMM], ["Estimated slump at plant", s.slumpMM + " mm"],
         ["Type and grade of cement", m.cementType], ["Minimum cement content", m.minCementitious ? show3(m.minCementitious) + " kg/m3" : "not specified"],
         ["Maximum free w/c ratio", m.maxWC ? fmt(m.maxWC) : "not specified"], ["Nominal max. aggregate", m.maxAggMM + " mm"],
-        ["Admixture (generic)", m.admixtureType], ["Plant operator", s.operator]
+        ["Chemical admixture (generic)", m.admixtureType], ["Mineral admixture", minerals.length ? minerals.join(", ") : "none"],
+        ["Plant operator", s.operator]
       ]) +
       '<p class="warning">' + esc(s.warning) + "</p>" +
       '<p class="small">Operator signature: ______________________</p>' +

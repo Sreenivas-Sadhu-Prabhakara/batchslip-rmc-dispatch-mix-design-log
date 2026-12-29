@@ -110,14 +110,22 @@ type Slip struct {
 // MaxLitres guards against a typo turning one truck into a day's production.
 const MaxLitres = 100_000
 
+// MaxPerM3 (10,000 kg or L in one m3, about four times what a cubic metre of
+// concrete weighs) and MaxBatched (that much in the largest load) refuse a
+// typo before it can overflow the arithmetic and read "within".
+const (
+	MaxPerM3   = 10_000_000
+	MaxBatched = MaxPerM3 * MaxLitres / 1000
+)
+
 // LineCheck is one material line of a load, set against its target.
 type LineCheck struct {
 	Name   string `json:"name"`
 	Class  Class  `json:"class"`
 	Unit   Unit   `json:"unit"`
-	Target int64  `json:"target"` // per-m3 quantity x m3 loaded, thousandths, half up
+	Target int64  `json:"target"` // per-m3 quantity x m3 loaded, thousandths, half up (for display and totals)
 	Actual Actual `json:"actual"`
-	DevBP  int64  `json:"devBP"` // (actual - target) / target, basis points, half away from zero
+	DevBP  int64  `json:"devBP"` // (actual - exact target) / exact target, basis points, half away from zero
 	TolBP  int64  `json:"tolBP"`
 	Status string `json:"status"` // "within", "outside", "not judged", "not recorded"
 	Why    string `json:"why"`
@@ -126,10 +134,14 @@ type LineCheck struct {
 // Lines sets each recorded actual against the target for this load. A line is
 // judged only when the actual was recorded and the sealed tolerances were
 // confirmed; otherwise it says which of the two is missing. The comparison is
-// exact: |actual - target| x 10000 <= tolerance x target.
+// exact and made against the target before rounding, in millionths of the
+// unit: |actual x 1000 - perM3 x litres| x 10000 <= tolerance x perM3 x litres.
+// Judging the rounded target instead let a small partial load pass at 3.03 %
+// and divided by zero when the target rounded to nothing.
 func (s Slip) Lines() []LineCheck {
 	out := make([]LineCheck, 0, len(s.Mix.Materials))
 	for i, m := range s.Mix.Materials {
+		exact := m.PerM3 * s.Litres // > 0: both are refused at 0, and both are capped so this cannot overflow
 		lc := LineCheck{Name: m.Name, Class: m.Class, Unit: m.Unit, Target: mulDivRound(m.PerM3, s.Litres, 1000)}
 		if i < len(s.Actuals) {
 			lc.Actual = s.Actuals[i]
@@ -139,8 +151,8 @@ func (s Slip) Lines() []LineCheck {
 		case !lc.Actual.Recorded:
 			lc.Status, lc.Why = "not recorded", "the batched quantity was not entered"
 		default:
-			diff := lc.Actual.Value - lc.Target
-			lc.DevBP = signedRound(diff*10000, lc.Target)
+			diff := lc.Actual.Value*1000 - exact
+			lc.DevBP = signedRound(diff*10000, exact)
 			abs := diff
 			if abs < 0 {
 				abs = -abs
@@ -148,7 +160,7 @@ func (s Slip) Lines() []LineCheck {
 			switch {
 			case !s.Tol.Confirmed():
 				lc.Status, lc.Why = "not judged", "batching tolerances were not confirmed when this slip was issued"
-			case abs*10000 <= lc.TolBP*lc.Target:
+			case abs*10000 <= lc.TolBP*exact:
 				lc.Status = "within"
 			default:
 				lc.Status, lc.Why = "outside", fmt.Sprintf("off by more than %s %%", FormatFixed(lc.TolBP, 2))
